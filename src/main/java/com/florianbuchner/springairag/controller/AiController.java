@@ -1,45 +1,29 @@
 package com.florianbuchner.springairag.controller;
 
-import org.springframework.ai.chat.client.ChatClient;
-import org.springframework.ai.chat.client.advisor.vectorstore.QuestionAnswerAdvisor;
-import org.springframework.ai.document.Document;
-import org.springframework.ai.vectorstore.VectorStore;
+import com.florianbuchner.springairag.service.AiService;
+import org.springframework.http.ResponseEntity;
 import org.springframework.stereotype.Controller;
 import org.springframework.web.bind.annotation.*;
 
-import java.util.List;
-
-@Controller
+@Controller()
+@RequestMapping("/api/rag")
 public class AiController {
 
-    final VectorStore vectorStore;
-    final ChatClient chatClient;
+    final AiService service;
 
-    public AiController(VectorStore vectorStore, ChatClient.Builder chatClientBuilder) {
-        this.vectorStore = vectorStore;
-        this.chatClient = chatClientBuilder.build();
+    public AiController(AiService service) {
+        this.service = service;
     }
 
-    @PostMapping("load")
-    public void load(@RequestBody RagDocument rag) {
-        var doc = Document.builder()
-                .id(rag.id())
-                .text(rag.text())
-                .build();
-        vectorStore.add(List.of(doc));
+    @PostMapping(value = "/store", consumes = "application/json", produces = "text/plain")
+    public ResponseEntity<Void> store(@RequestBody AiService.RagDocument rag) {
+        service.store(rag);
+        return ResponseEntity.noContent().build();
     }
 
-    @GetMapping("ask")
+    @GetMapping(value = "/ask", consumes = "text/plain", produces = "text/plain")
     @ResponseBody
     public String ask(@RequestParam String question) {
-        return this.chatClient
-                .prompt()
-                .advisors(QuestionAnswerAdvisor.builder(vectorStore).build())
-                .user(question)
-                .call()
-                .content();
-    }
-
-    public record RagDocument(String text, String id) {
+        return service.ask(question);
     }
 }
