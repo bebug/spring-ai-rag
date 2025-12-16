@@ -29,7 +29,7 @@ public class AiController {
         vectorStore.add(List.of(doc));
     }
 
-    @GetMapping("/ask")
+    @GetMapping("ask")
     @ResponseBody
     public String ask(@RequestParam String question) {
         return this.chatClient
